@@ -1,15 +1,9 @@
 package site._60jong.poststatview.service.velog.stat;
 
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.*;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.web.client.RestTemplate;
-import site._60jong.poststatview.domain.AuthInfo;
-import site._60jong.poststatview.service.velog.request.VelogStatRequestBody;
-import site._60jong.poststatview.service.velog.response.VelogStat;
 
-import java.util.List;
-
-import static org.springframework.http.HttpMethod.*;
+import java.util.Map;
 
 public class VelogRestTemplate {
 
@@ -22,38 +16,19 @@ public class VelogRestTemplate {
         this.restTemplate = restTemplate;
     }
 
-    public <T> ResponseEntity<VelogStat<T>> postRequest(AuthInfo authInfo, VelogStatRequestBody body) {
-        HttpHeaders headers = createHeadersByAuthInfo(authInfo);
-        HttpEntity<VelogStatRequestBody> requestEntity = new HttpEntity<>(body, headers);
+    /**
+     * input 변수 하나를 받는 query를 실행하고 data 노드를 반환
+     */
+    public JsonNode query(String query, Map<String, Object> input) {
+        JsonNode body = restTemplate.postForObject(VELOG_GRAPHQL_URL,
+                                                   Map.of("query", query, "variables", Map.of("input", input)),
+                                                   JsonNode.class);
 
-        return restTemplate.exchange(VELOG_GRAPHQL_URL,
-                                     POST,
-                                     requestEntity,
-                                     new ParameterizedTypeReference<>() {});
-    }
-
-    public <T> ResponseEntity<List<VelogStat<T>>> postBatchRequest(AuthInfo authInfo, List<VelogStatRequestBody> bodies) {
-        HttpHeaders headers = createHeadersByAuthInfo(authInfo);
-        HttpEntity<List<VelogStatRequestBody>> requestEntity = new HttpEntity<>(bodies, headers);
-
-        return restTemplate.exchange(VELOG_GRAPHQL_URL,
-                                     POST,
-                                     requestEntity,
-                                     new ParameterizedTypeReference<>() {});
-    }
-
-    private HttpHeaders createHeadersByAuthInfo(AuthInfo authInfo) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        // Cookie
-        addRefreshTokenIfExists(headers, authInfo);
-
-        return headers;
-    }
-
-    private void addRefreshTokenIfExists(HttpHeaders headers, AuthInfo authInfo) {
-        if (authInfo.hasRefreshToken()) {
-            headers.add("Cookie", "refresh_token=" + authInfo.getRefreshToken());
+        // velog v3는 요청이 실패해도 200에 빈 본문을 줄 수 있다
+        if (body == null || body.has("errors") || !body.hasNonNull("data")) {
+            throw new IllegalStateException("Velog GraphQL request failed: " + body);
         }
+
+        return body.get("data");
     }
 }

@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import site._60jong.poststatview.service.auth.AuthService;
 import site._60jong.poststatview.service.velog.view.VelogStatViewService;
 
 import java.time.Duration;
@@ -15,23 +14,17 @@ import java.time.Duration;
 public class VelogStatApiControllerV2 {
 
     private final VelogStatViewService statViewService;
-    private final AuthService authService;
 
     @GetMapping(value = "/view",
                 produces = "image/svg+xml")
     public ResponseEntity<String> getVelogStatView(
             final @RequestParam String username,
-            final @RequestParam(name = "show_visitors", defaultValue = "false") Boolean showVisitors
+            final @RequestParam(name = "show_visitors", defaultValue = "true") boolean showVisitors,
+            final @RequestParam(defaultValue = "3") int tags,
+            final @RequestParam(defaultValue = "github-light") String theme
     ) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.maxAge(Duration.ofHours(1)))
-                .body(statViewService.getStatView(username, showVisitors));
-    }
-
-    @PostMapping("/auth/token")
-    public ResponseEntity<String> registerAuth(final @RequestBody AuthRegisterRequest request) {
-        authService.register(request);
-
-        return ResponseEntity.ok("SUCCESS");
+                .body(statViewService.getStatView(username, showVisitors, tags, theme));
     }
 }

@@ -10,8 +10,9 @@ import site._60jong.poststatview.service.velog.stat.VelogRestTemplate;
 public class VelogConfig {
 
     @Bean
-    public VelogRestTemplate velogRestTemplate(@Value("${datasource.velog.graphql.url}") String requestUrl) {
-
+    public VelogRestTemplate velogRestTemplate(
+            @Value("${velog.graphql.url:https://v3.velog.io/graphql}") String requestUrl
+    ) {
         return new VelogRestTemplate(requestUrl, restTemplate());
     }
 
