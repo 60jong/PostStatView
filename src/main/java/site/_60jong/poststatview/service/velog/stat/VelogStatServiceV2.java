@@ -2,6 +2,7 @@ package site._60jong.poststatview.service.velog.stat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -30,6 +31,7 @@ public class VelogStatServiceV2 {
     /**
      * 유저의 게시글 수와 태그별 게시글 수(많은 순)를 조회
      */
+    @Cacheable("userTags")
     public UserTags findUserTags(final String username) {
         final JsonNode userTags;
         try {
@@ -50,6 +52,7 @@ public class VelogStatServiceV2 {
     /**
      * 유저의 모든 게시글 조회수 총합을 조회
      */
+    @Cacheable("totalViews")
     public long findTotalViews(final String username) {
         Map<String, Object> input = new HashMap<>();
         input.put("username", username);

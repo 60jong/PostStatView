@@ -30,4 +30,8 @@ public class VelogStatViewService {
 
         return viewRenderer.render(param);
     }
+
+    public String getErrorView(final String username, final String theme) {
+        return viewRenderer.renderError(username, TerminalTheme.from(theme));
+    }
 }

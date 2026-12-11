@@ -69,6 +69,17 @@ public class SvgStatViewRenderer {
         return frame(username, theme, height, label, rows.toString());
     }
 
+    /**
+     * velog 조회에 실패했을 때 보여줄 이미지
+     */
+    public String renderError(String username, TerminalTheme theme) {
+        String row = """
+                <text x="%d" y="%d" fill="%s">불러올 수 없습니다. 잠시 후 다시 시도해 주세요.</text>
+                """.formatted(PADDING, FIRST_STAT_Y, theme.muted);
+
+        return frame(username, theme, FIRST_STAT_Y + 22, username + "의 velog 통계를 불러올 수 없습니다", row);
+    }
+
     private String frame(String username, TerminalTheme theme, int height, String label, String rows) {
         return """
                 <svg width="%d" height="%d" viewBox="0 0 %d %d" role="img" aria-label="%s" xmlns="http://www.w3.org/2000/svg" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
