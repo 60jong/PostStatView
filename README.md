@@ -1,69 +1,107 @@
-# PostStatsView
-<hr/>
+<div align="center">
 
-자신이 운영 중인 Velog에 게재한 Post에 대한 통계를 이미지로 받아볼 수 있습니다 :)
+# PostStatView
 
+**내 velog 기록을 GitHub 프로필에, 터미널 감성으로.**
 
+게시글 수 · 총 조회수 · 자주 쓰는 태그를 한 장의 카드로 보여줍니다.<br/>
+가입도, 토큰도 필요 없습니다. **velog username 하나면 끝.**
 
+<img src="docs/images/tokyo-night.svg" alt="PostStatView 카드 예시 (tokyo-night 테마)" width="480"/>
 
-## 서비스 내용
+</div>
 
->velog에 작성한 게시글에 대한 통계를 이미지로 제공
+## 🚀 10초 만에 붙이기
 
-- 게시글 수 (`Total Posts`)
+아래 한 줄을 README에 붙여넣고 `{username}`만 바꾸세요.
 
-- 게시글 태그 (`Tags (most 3)`)
+```markdown
+![velog stats](https://poststatview.60jong.dev/api/v2/velog-stat/view?username={username})
+```
 
-- 총 방문자 수 (`Total Visitors`) - 선택
+카드를 누르면 내 블로그로 이동하게 만들 수도 있습니다.
 
-### 사용 예시
+```markdown
+[![velog stats](https://poststatview.60jong.dev/api/v2/velog-stat/view?username={username})](https://velog.io/@{username})
+```
 
-<img width="1694" height="931" alt="스크린샷 2025-09-26 22 22 38" src="https://github.com/user-attachments/assets/c8f10cc1-1be6-4196-b84c-c01059ad05b4" />
+## ✨ 특징
 
+- 🔓 **토큰 없이 조회수까지.** 공개된 정보만 사용하므로 계정 정보를 맡길 필요가 없습니다.
+- 🎨 **12가지 터미널 테마.** Dracula, Nord, Tokyo Night, Catppuccin 등에서 고르세요.
+- 📊 **태그 막대 그래프.** 어떤 주제를 많이 썼는지 한눈에 보입니다. (최대 5개)
+- 📐 **알아서 맞춰지는 레이아웃.** 긴 태그 이름, 한글, 큰 숫자도 카드 밖으로 넘치지 않습니다.
 
-## 필요 정보
+## ⚙️ 옵션
 
-- 필수
+| 파라미터 | 기본값 | 설명 |
+|---|---|---|
+| `username` | (필수) | velog username |
+| `theme` | `github-light` | 아래 테마 중 하나 |
+| `tags` | `3` | 표시할 태그 개수 (`0`~`5`) |
+| `show_visitors` | `true` | `false`면 총 조회수를 숨깁니다 |
 
-  - velog username
+```markdown
+![velog stats](https://poststatview.60jong.dev/api/v2/velog-stat/view?username={username}&theme=dracula&tags=5)
+```
 
-- 선택
+## 🎨 테마
 
-  - velog에서 발행한 refresh_token (개인 velog 웹에서 개발자 도구를 통해 찾을 수 있음)
+| `github-light` | `github-dark` |
+|:---:|:---:|
+| <img src="docs/images/github-light.svg" alt="github-light" width="400"/> | <img src="docs/images/github-dark.svg" alt="github-dark" width="400"/> |
+| **`dracula`** | **`nord`** |
+| <img src="docs/images/dracula.svg" alt="dracula" width="400"/> | <img src="docs/images/nord.svg" alt="nord" width="400"/> |
+| **`monokai`** | **`one-dark`** |
+| <img src="docs/images/monokai.svg" alt="monokai" width="400"/> | <img src="docs/images/one-dark.svg" alt="one-dark" width="400"/> |
+| **`tokyo-night`** | **`gruvbox-dark`** |
+| <img src="docs/images/tokyo-night.svg" alt="tokyo-night" width="400"/> | <img src="docs/images/gruvbox-dark.svg" alt="gruvbox-dark" width="400"/> |
+| **`solarized-dark`** | **`solarized-light`** |
+| <img src="docs/images/solarized-dark.svg" alt="solarized-dark" width="400"/> | <img src="docs/images/solarized-light.svg" alt="solarized-light" width="400"/> |
+| **`catppuccin-mocha`** | **`catppuccin-latte`** |
+| <img src="docs/images/catppuccin-mocha.svg" alt="catppuccin-mocha" width="400"/> | <img src="docs/images/catppuccin-latte.svg" alt="catppuccin-latte" width="400"/> |
 
-    - 총 방문자 수 표시를 위해 필요
+## 🌗 GitHub 다크 모드에 맞추기
 
-## 사용 방법
+보는 사람의 화면 설정에 따라 테마가 바뀌게 할 수 있습니다.
 
-- 게시글 수, 게시글 태그만 표시하고 싶은 경우
+```html
+<picture>
+  <source media="(prefers-color-scheme: dark)"
+          srcset="https://poststatview.60jong.dev/api/v2/velog-stat/view?username={username}&theme=github-dark">
+  <img alt="velog stats"
+       src="https://poststatview.60jong.dev/api/v2/velog-stat/view?username={username}&theme=github-light">
+</picture>
+```
 
-GET `https://poststatview.60jong.dev/api/v2/velog-stats?username={username}`
+## ❓ 자주 묻는 질문
 
-- 추가로 총 방문자 수를 표시하고 싶은 경우
+**조회수는 어떻게 계산하나요?**<br/>
+공개된 게시글의 조회수를 모두 더한 값입니다.
 
-POST `https://poststatview.60jong.dev/api/v2/velog-stats/users/{username}/token`
+**방금 쓴 글이 반영되지 않아요.**<br/>
+velog 서버에 부담을 주지 않도록 결과를 캐시합니다. 반영까지 2시간 정도 걸릴 수 있습니다.
 
-with Request body : {"refreshToken":"yourTokenValue"}
+**"불러올 수 없습니다"라고 나와요.**<br/>
+velog 응답에 일시적으로 문제가 있는 경우입니다. 잠시 후 다시 확인해 주세요.
 
-GET `https://poststatview.60jong.dev/api/v2/velog-stats?username={username}&show_visitors=true`
+## 🛠 직접 실행하기
 
-## 사용 기술
+Java 17이 필요합니다.
 
-- Java 17
+```bash
+git clone https://github.com/60jong/PostStatView.git
+cd PostStatView
+./gradlew bootRun
+```
 
-- Spring Boot 2.7.8
+`http://localhost:8080/api/v2/velog-stat/view?username={username}`에서 확인할 수 있습니다.
 
-- Spring-Data-JPA
+**기술 스택:** Java 17 · Spring Boot 2.7 · Caffeine · JUnit 5 · AWS EC2
 
-- AWS Ec2 Ubuntu 24.04.5 LTS
+## 💚 만든 이야기
 
-- MySQL 8.0.32
+[github-readme-stats](https://github.com/anuraghazra/github-readme-stats)에서 영감을 받아, velog를 개발 블로그로 쓰는 사람들을 위해 만들었습니다.<br/>
+마음에 드셨다면 ⭐️ 하나 부탁드립니다. 원하는 테마나 기능은 [이슈](https://github.com/60jong/PostStatView/issues)로 알려주세요.
 
-- JUNIT 5
-
-GitHub stat을 보여주는 https://github.com/anuraghazra/github-readme-stats를 참고해서 만들어봤습니다!
-
-개발 블로그로 velog를 사용 중이신 분은 한 번 사용해보시면 좋을 것 같아요:)
-
-github : https://github.com/60jong/PostStatView
-https://github.com/anuraghazra/github-readme-stats 에서 영감 받아 제작한 프로젝트입니다.
+<sub>PostStatView는 velog의 공식 서비스가 아닙니다. velog의 API가 바뀌면 동작이 달라질 수 있습니다.</sub>

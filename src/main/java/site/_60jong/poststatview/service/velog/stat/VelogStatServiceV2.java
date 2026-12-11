@@ -1,141 +1,79 @@
 package site._60jong.poststatview.service.velog.stat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseEntity;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import site._60jong.poststatview.domain.AuthInfo;
-import site._60jong.poststatview.service.velog.response.VelogStat;
-import site._60jong.poststatview.service.velog.response.getstats.GetStatsResponse;
-import site._60jong.poststatview.service.velog.response.getstats.GetStatsResponses;
-import site._60jong.poststatview.service.velog.response.posts.PostInfo;
-import site._60jong.poststatview.service.velog.response.posts.PostsResponse;
-import site._60jong.poststatview.service.velog.request.VelogStatRequestBody;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
 
-import static site._60jong.poststatview.service.velog.request.VelogStatRequestBodyFactory.*;
-
-@Slf4j
 @RequiredArgsConstructor
 @Service
 public class VelogStatServiceV2 {
 
+    private static final int PAGE_SIZE = 50; // velog가 허용하는 최대 크기
+
+    private static final String USER_TAGS_QUERY =
+            "query UserTags($input: UserTagsInput!) { userTags(input: $input) { posts_count tags { name posts_count } } }";
+
+    private static final String POSTS_QUERY =
+            "query Posts($input: GetPostsInput!) { posts(input: $input) { id views } }";
+
     private final VelogRestTemplate velogRestTemplate;
-    private final ObjectMapper om;
 
     /**
-     * 유저의 모든 게시글 id를 조회
+     * 유저의 게시글 수와 태그별 게시글 수(많은 순)를 조회
      */
-    public List<PostInfo> findAllPostInfoByAuthInfo(final AuthInfo authInfo) {
-        List<PostInfo> postInfos = new ArrayList<>();
-
-        VelogStatRequestBody body = createInitialPostsRequestBody(authInfo);
-        PostsResponse postsResponse = getPostsResponse(authInfo, body);
-
-        while (!postsResponse.isEmpty()) {
-            postInfos.addAll(postsResponse.getPosts());
-            PostInfo lastPostInfo = postsResponse.getLastPostInfo();
-
-            body = createPostsRequestBody(authInfo, lastPostInfo.getId());
-            postsResponse = getPostsResponse(authInfo, body);
+    @Cacheable("userTags")
+    public UserTags findUserTags(final String username) {
+        final JsonNode userTags;
+        try {
+            userTags = velogRestTemplate.query(USER_TAGS_QUERY, Map.of("username", username)).get("userTags");
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + username);
         }
 
-        return postInfos;
+        List<TagCount> tags = new ArrayList<>();
+        for (JsonNode tag : userTags.get("tags")) {
+            tags.add(new TagCount(tag.get("name").asText(), tag.get("posts_count").asInt()));
+        }
+        tags.sort(Comparator.comparingInt(TagCount::count).reversed().thenComparing(TagCount::name));
+
+        return new UserTags(userTags.get("posts_count").asInt(), tags);
     }
 
-    private PostsResponse getPostsResponse(AuthInfo authInfo, VelogStatRequestBody body) {
-        ResponseEntity<VelogStat<PostsResponse>> response = velogRestTemplate.postRequest(authInfo, body);
-        VelogStat<PostsResponse> responseBody = response.getBody();
+    /**
+     * 유저의 모든 게시글 조회수 총합을 조회
+     */
+    @Cacheable("totalViews")
+    public long findTotalViews(final String username) {
+        Map<String, Object> input = new HashMap<>();
+        input.put("username", username);
+        input.put("limit", PAGE_SIZE);
 
-        changeTokenIfRefreshTokenResponded(authInfo, response.getHeaders());
-
-        return om.convertValue(responseBody.getData(), PostsResponse.class);
-    }
-
-    private void changeTokenIfRefreshTokenResponded(AuthInfo authInfo, HttpHeaders headers) {
-        List<String> setCookies = headers.get(HttpHeaders.SET_COOKIE);
-
-        if (setCookies != null && !setCookies.isEmpty()) {
-            for (var cookie : setCookies) {
-                String tokenExpression = cookie.split(";")[0];
-                String[] tokenTypeAndValue = tokenExpression.split("=");
-
-                if (tokenTypeAndValue.length < 2) {
-                    continue;
-                }
-
-                final String tokenType = tokenTypeAndValue[0];
-                final String tokenValue = tokenTypeAndValue[1];
-
-                if (tokenType.equals("refresh_token")) {
-                    authInfo.updateRefreshToken(tokenValue);
-                }
+        long total = 0;
+        JsonNode posts;
+        do {
+            posts = velogRestTemplate.query(POSTS_QUERY, input).get("posts");
+            for (JsonNode post : posts) {
+                total += post.path("views").asLong();
             }
-        }
+            if (!posts.isEmpty()) {
+                input.put("cursor", posts.get(posts.size() - 1).get("id").asText());
+            }
+        } while (posts.size() == PAGE_SIZE);
+
+        return total;
     }
 
-    /**
-     * 유저의 모든 게시글 방문자 총합을 조회 - batch 조회
-     */
-    public int batchFindTotalVisitorsByUsername(final AuthInfo authInfo) {
-        final List<PostInfo> postInfos = findAllPostInfoByAuthInfo(authInfo);
+    public record UserTags(int postsCount, List<TagCount> tags) {}
 
-        return batchFindTotalVisitorsByAuthInfoAndPostIds(authInfo, postInfos);
-    }
-
-    public int batchFindTotalVisitorsByAuthInfoAndPostIds(AuthInfo authInfo, List<PostInfo> postInfos) {
-        List<List<VelogStatRequestBody>> batchBodies = createGetStatsBatchRequestBodies(postInfos);
-        GetStatsResponses statsResponses = getStatsResponses(authInfo, batchBodies);
-
-        return statsResponses.getTotalVisitors();
-    }
-    private GetStatsResponses getStatsResponses(AuthInfo authInfo, List<List<VelogStatRequestBody>> batchBodies) {
-        List<GetStatsResponse> responses = new ArrayList<>();
-
-        for (List<VelogStatRequestBody> batchBody : batchBodies) {
-            ResponseEntity<List<VelogStat<GetStatsResponse>>> response = velogRestTemplate.postBatchRequest(authInfo, batchBody);
-            List<VelogStat<GetStatsResponse>> responseBodies = response.getBody();
-
-            responses.addAll(getDatas(responseBodies));
-        }
-
-        return new GetStatsResponses(responses);
-    }
-
-    private List<GetStatsResponse> getDatas(List<VelogStat<GetStatsResponse>> responseBodies) {
-
-        return responseBodies.stream()
-                .map(statResponse -> om.convertValue(statResponse.getData(), GetStatsResponse.class))
-                .collect(Collectors.toList());
-    }
-
-    /**
-     * 유저의 모든 게시글 방문자 총합을 조회 - 한 query 씩 조회
-     */
-    public int findTotalVisitorsByUsername(final AuthInfo authInfo) {
-        final List<PostInfo> postInfos = findAllPostInfoByAuthInfo(authInfo);
-
-        return findTotalVisitorsByPostIds(authInfo, postInfos);
-    }
-
-    private int findTotalVisitorsByPostIds(AuthInfo authInfo, List<PostInfo> postInfos) {
-
-        List<GetStatsResponse> responses = new ArrayList<>();
-
-        for (PostInfo postInfo : postInfos) {
-            VelogStatRequestBody body = createGetStatsRequestBody(postInfo);
-
-            ResponseEntity<VelogStat<GetStatsResponse>> response = velogRestTemplate.postRequest(authInfo, body);
-            VelogStat<GetStatsResponse> responseBody = response.getBody();
-
-            responses.add(om.convertValue(responseBody.getData(), GetStatsResponse.class));
-        }
-
-        return new GetStatsResponses(responses).getTotalVisitors();
-    }
+    public record TagCount(String name, int count) {}
 }

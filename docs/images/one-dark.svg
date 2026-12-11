@@ -1,0 +1,25 @@
+<svg width="480" height="220" viewBox="0 0 480 220" role="img" aria-label="rudwhd515의 velog 통계: 게시글 79개, 총 조회수 20,407" xmlns="http://www.w3.org/2000/svg" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+<rect x="0.5" y="0.5" width="479" height="219" rx="10" fill="#282c34" stroke="#3e4451"/>
+<path d="M1 36 V11 Q1 1 11 1 H469 Q479 1 479 11 V36 Z" fill="#21252b"/>
+<line x1="1" y1="36" x2="479" y2="36" stroke="#3e4451"/>
+<circle cx="20" cy="18" r="5" fill="#ff5f57"/>
+<circle cx="38" cy="18" r="5" fill="#febc2e"/>
+<circle cx="56" cy="18" r="5" fill="#28c840"/>
+<text x="240" y="22" font-size="12" text-anchor="middle" fill="#9da5b4">velog.io/@rudwhd515</text>
+<g font-size="14">
+<text x="20" y="66" fill="#d7dae0"><tspan fill="#98c379">$</tspan> velog stats rudwhd515</text>
+<text x="20" y="98" fill="#9da5b4">posts</text>
+<text x="110" y="98" font-weight="700" fill="#d7dae0">79</text>
+<text x="20" y="122" fill="#9da5b4">views</text>
+<text x="110" y="122" font-weight="700" fill="#61afef">20,407</text>
+<text x="20" y="150" fill="#9da5b4">Java</text>
+<rect x="110" y="140" width="321" height="10" rx="2" fill="#61afef"/>
+<text x="443" y="150" fill="#d7dae0">41</text>
+<text x="20" y="174" fill="#9da5b4">web</text>
+<rect x="110" y="164" width="125" height="10" rx="2" fill="#c678dd"/>
+<text x="247" y="174" fill="#d7dae0">16</text>
+<text x="20" y="198" fill="#9da5b4">servlet</text>
+<rect x="110" y="188" width="78" height="10" rx="2" fill="#e5c07b"/>
+<text x="200" y="198" fill="#d7dae0">10</text>
+</g>
+</svg>
