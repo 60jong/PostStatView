@@ -1,12 +1,3 @@
-server:
-  port:
-
 spring:
   profiles:
     active: test
-
-view:
-  file-path:
-    background:
-    made-image:
-  font:

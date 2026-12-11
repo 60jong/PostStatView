@@ -4,9 +4,3 @@ server:
 velog:
   graphql:
     url: https://v3.velog.io/graphql
-
-view:
-  file-path:
-    background:
-    made-image:
-  font:
